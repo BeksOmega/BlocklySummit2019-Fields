@@ -73,6 +73,12 @@ Blockly.BlockFlyout.SIZING_BEHAVIOR = {
 Blockly.BlockFlyout.FOLDOUT_HEIGHT = 20;
 
 /**
+ * Minimum height of the flyout.
+ * @type {number}
+ */
+Blockly.BlockFlyout.MIN_HEIGHT = 38;
+
+/**
  * Should this flyout close when a block is dragged from it?
  * @type {boolean}
  */
@@ -132,16 +138,13 @@ Blockly.BlockFlyout.prototype.getMetrics_ = function() {
   var viewHeight = this.height_;
   var viewWidth = this.width_ + 2 * this.MARGIN;
 
-  var contentHeight, contentWidth;
+  var contentHeight = viewHeight;
+  var contentWidth;
   if (this.sizingBehavior_ == Blockly.BlockFlyout.SIZING_BEHAVIOR.FIT_CONTENT) {
-    contentHeight = viewHeight;
-    // B/c resizeViewHorizontal in scrollbar.
-    contentWidth = viewWidth - 1;
+    contentWidth = (optionBox.width + 2 * this.MARGIN) * this.workspace_.scale;
   } else {
-    var contentHeight = (optionBox.height + 2 * this.MARGIN)
-      * this.workspace_.scale;
-    var contentWidth = (optionBox.width + this.GAP_X + 2 * this.MARGIN)
-      * this.workspace_.scale;
+    contentWidth = (optionBox.width + this.GAP_X + 2 * this.MARGIN) *
+        this.workspace_.scale;
   }
 
   var metrics = {
@@ -230,21 +233,26 @@ Blockly.BlockFlyout.prototype.init = function(targetWorkspace) {
 Blockly.BlockFlyout.prototype.reflowInternal_ = function() {
   // Note: No need to apply scale, as we already exist in the scaled space.
 
-  this.height_ = this.width_ = 0;
+  this.height_ = 0;
+  this.width_ = 0;
   var blocks = this.workspace_.getTopBlocks(false);
-  for (var i = 0, block; block = blocks[i]; i++) {
-    var blockSize = block.getHeightWidth();
-    this.updateHeight_(blockSize);
-    this.updateWidth_(blockSize);
-    if (block.flyoutRect_) {
-      this.moveRectToBlock_(block.flyoutRect_, block);
+  if (blocks.length == 0) {
+    this.height_ = Blockly.BlockFlyout.MIN_HEIGHT;
+  } else {
+    for (var i = 0, block; block = blocks[i]; i++) {
+      var blockSize = block.getHeightWidth();
+      this.updateHeight_(blockSize);
+      this.updateWidth_(blockSize);
+      if (block.flyoutRect_) {
+        this.moveRectToBlock_(block.flyoutRect_, block);
+      }
     }
   }
 
   this.height_ += this.MARGIN * 2;
-  /*if (this.scrollbar_.containerVisible_) {
-    flyoutHeight += Blockly.Scrollbar.scrollbarThickness;
-  }*/
+  if (this.scrollbar_.containerVisible_) {
+    this.height_ += Blockly.Scrollbar.scrollbarThickness;
+  }
 
   this.setBackgroundPath_(this.width_, this.height_);
   this.position();
